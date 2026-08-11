@@ -1,0 +1,49 @@
+version: '3.9'
+
+services:
+  whatsapp-service:
+    build:
+      context: ./apps/whatsapp-service
+      dockerfile: Dockerfile
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      WHATSAPP_ACCESS_TOKEN: test-access-token
+      WHATSAPP_PHONE_NUMBER_ID: test-phone-number-id
+      WHATSAPP_APP_SECRET: test-app-secret
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: test-verify-token
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/bot-processing-queue
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - redis
+      - localstack
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  localstack:
+    image: localstack/localstack:3
+    ports:
+      - '4566:4566'
+    environment:
+      SERVICES: sqs
+      DEFAULT_REGION: us-east-1
+    volumes:
+      - ./scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh:ro
