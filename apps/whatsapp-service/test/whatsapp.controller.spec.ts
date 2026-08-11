@@ -50,6 +50,7 @@ describe('WhatsappController', () => {
     const mockRes = () => {
       const res: Partial<Response> = {
         status: jest.fn().mockReturnThis(),
+        type: jest.fn().mockReturnThis(),
         send: jest.fn().mockReturnThis(),
       };
       return res as Response;

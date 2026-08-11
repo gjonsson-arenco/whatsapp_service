@@ -8,11 +8,20 @@ export class WhatsappRepository {
   private readonly logger = new Logger(WhatsappRepository.name);
   private client: RedisClientType;
   private connected = false;
+  private connectingPromise: Promise<RedisClientType> | null = null;
 
   constructor(private readonly config: ConfigService) {}
 
   private async getClient(): Promise<RedisClientType> {
-    if (!this.connected) {
+    if (this.connected) {
+      return this.client;
+    }
+
+    if (this.connectingPromise) {
+      return this.connectingPromise;
+    }
+
+    this.connectingPromise = (async () => {
       this.client = createClient({
         url: this.config.get<string>('REDIS_URL'),
       }) as RedisClientType;
@@ -20,12 +29,16 @@ export class WhatsappRepository {
       this.client.on('error', (err) => {
         this.logger.error('Redis client error', err);
         this.connected = false;
+        this.connectingPromise = null;
       });
 
       await this.client.connect();
       this.connected = true;
-    }
-    return this.client;
+      this.connectingPromise = null;
+      return this.client;
+    })();
+
+    return this.connectingPromise;
   }
 
   async getMediaUrl(mediaId: string): Promise<string | null> {

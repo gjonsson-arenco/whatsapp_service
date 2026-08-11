@@ -16,6 +16,8 @@ services:
       WHATSAPP_WEBHOOK_VERIFY_TOKEN: test-verify-token
       SQS_QUEUE_URL: http://localstack:4566/000000000000/bot-processing-queue
       AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
       REDIS_URL: redis://redis:6379
     depends_on:
       - redis

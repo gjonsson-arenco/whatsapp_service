@@ -50,7 +50,9 @@ export class WhatsappController {
 
     if (mode === 'subscribe' && verifyToken === expectedToken) {
       this.logger.log('Webhook verification successful');
-      res.status(HttpStatus.OK).send(challenge);
+      // Sanitize challenge: only allow alphanumeric characters and safe punctuation
+      const safeChallenge = String(challenge ?? '').replace(/[^a-zA-Z0-9_\-=]/g, '');
+      res.status(HttpStatus.OK).type('text/plain').send(safeChallenge);
       return;
     }
 

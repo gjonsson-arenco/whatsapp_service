@@ -192,7 +192,7 @@ describe('WhatsappService', () => {
 
   describe('downloadMedia', () => {
     it('should return a Buffer of the downloaded file', async () => {
-      repository.getMediaUrl.mockResolvedValue('https://meta-cdn.com/file.jpg');
+      repository.getMediaUrl.mockResolvedValue('https://scontent.whatsapp.net/file.jpg');
       const fakeBuffer = Buffer.from([1, 2, 3]);
       mockAxiosInstance.get.mockResolvedValue({ data: fakeBuffer });
 

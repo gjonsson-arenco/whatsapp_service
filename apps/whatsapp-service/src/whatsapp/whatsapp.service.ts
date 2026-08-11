@@ -194,6 +194,11 @@ export class WhatsappService implements IWhatsappService {
       return cached;
     }
 
+    // Validate mediaId to only contain safe characters (Meta IDs are alphanumeric)
+    if (!/^[a-zA-Z0-9_-]+$/.test(mediaId)) {
+      throw new BadRequestException('Invalid media ID format');
+    }
+
     const response = await this.axiosInstance.get<{ url: string }>(`/${mediaId}`);
     const url = response.data.url;
 
@@ -204,12 +209,39 @@ export class WhatsappService implements IWhatsappService {
   async downloadMedia(mediaId: string): Promise<Buffer> {
     const url = await this.getMediaUrl(mediaId);
 
+    // Validate the URL is from a trusted Meta/Facebook CDN domain to prevent SSRF
+    this.validateMetaMediaUrl(url);
+
     const response = await this.axiosInstance.get<Buffer>(url, {
       responseType: 'arraybuffer',
       baseURL: '',
     });
 
     return Buffer.from(response.data);
+  }
+
+  private validateMetaMediaUrl(url: string): void {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw new BadRequestException('Media URL is not a valid URL');
+    }
+
+    const trustedHosts = [
+      'graph.facebook.com',
+      'scontent.whatsapp.net',
+    ];
+
+    const isTrusted = trustedHosts.some(
+      (host) => parsed.hostname === host || parsed.hostname.endsWith(`.${host}`),
+    );
+
+    if (!isTrusted) {
+      throw new BadRequestException(
+        `Media URL hostname '${parsed.hostname}' is not a trusted Meta domain`,
+      );
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -238,6 +270,10 @@ export class WhatsappService implements IWhatsappService {
     data?: any,
     retries = 3,
   ): Promise<T> {
+    if (retries <= 0) {
+      throw new InternalServerErrorException('callMetaWithRetry called with retries <= 0');
+    }
+
     let lastError: Error;
 
     for (let attempt = 1; attempt <= retries; attempt++) {
